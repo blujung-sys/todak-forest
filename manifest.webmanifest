@@ -1,6 +1,6 @@
 {
-  "name": "토닥 숲자리",
-  "short_name": "숲자리",
+  "name": "숲친구 자리찾기",
+  "short_name": "숲친구",
   "description": "숲속 친구들을 줄·칸·색 구역마다 한 마리씩 앉히는 광고 없는 논리 퍼즐",
   "lang": "ko",
   "start_url": "./",
