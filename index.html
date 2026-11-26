@@ -534,7 +534,7 @@ th,td{padding:5px 6px}
     <div class="tabs" role="tablist"><button class="tab" type="button" role="tab" data-tab="setMain" aria-selected="true">소리·게임</button><button class="tab" type="button" role="tab" data-tab="setChars" aria-selected="false">캐릭터</button></div>
     <div class="pane" id="setMain">
     <div>
-      <div class="set-row"><span>배경음악 (재즈 피아노)</span><span class="switch"><input type="checkbox" id="setMusic" aria-label="배경음악"><span></span></span></div>
+      <div class="set-row"><span>배경음악 (재즈 피아노 3곡 순환)</span><span class="switch"><input type="checkbox" id="setMusic" aria-label="배경음악"><span></span></span></div>
       <div class="set-row"><label for="setVol" style="white-space:nowrap">음악 크기</label><input type="range" id="setVol" min="0" max="1" step="0.05"></div>
       <div class="set-row"><span>효과음</span><span class="switch"><input type="checkbox" id="setSfx" aria-label="효과음"><span></span></span></div>
       <div class="set-row"><span>진동<small>× 표시·친구 앉히기·줄 완성·실수·완성마다 다른 진동이 울려요. 아이폰은 iOS 18 이상에서 짧은 톡 진동으로 울려요</small></span><span class="switch"><input type="checkbox" id="setHaptic" aria-label="진동"><span></span></span></div>
@@ -958,22 +958,36 @@ const Snd={
       o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.05);
     }
   },
-  // Background music: an original medium-swing jazz piece (AABA, 104 bpm) played on recorded piano samples (bgm-jazz.mp3, beside this page).
-  // The file is one 32-bar loop plus its natural ring-out; a new copy starts every BGM_LOOP seconds,
-  // so the ring-out of one pass overlaps the start of the next with no gap or click.
-  BGM_URL:'bgm-jazz.mp3',BGM_LOOP:73.846154,buf:null,loading:null,srcs:[],playing:false,
-  loadBgm(){
-    if(this.buf)return Promise.resolve(this.buf);if(this.loading)return this.loading;
-    this.loading=fetch(this.BGM_URL).then(r=>{if(!r.ok)throw new Error('bgm');return r.arrayBuffer()})
+  // Background music: a playlist of three original jazz pieces played on recorded piano samples (mp3 files beside this page),
+  // played in turn and round again. Each file is one pass of its piece plus a natural ring-out; the next piece starts
+  // `loop` seconds after the last one began, so the ring-out overlaps the next start with no gap or click.
+  TRACKS:[
+    {url:'bgm-jazz.mp3',loop:73.846154,reps:1},   // medium swing, F, 104 bpm
+    {url:'bgm-jazz2.mp3',loop:64,reps:1},         // bossa nova, D, 120 bpm
+    {url:'bgm-jazz3.mp3',loop:41.73913,reps:2}    // jazz waltz, Bb, 138 bpm (short, so it plays twice)
+  ],
+  bufs:{},loads:{},srcs:[],playing:false,ti:0,rep:0,fails:0,
+  load(i){
+    if(this.bufs[i])return Promise.resolve(this.bufs[i]);if(this.loads[i])return this.loads[i];
+    this.loads[i]=fetch(this.TRACKS[i].url).then(r=>{if(!r.ok)throw new Error('bgm');return r.arrayBuffer()})
       .then(a=>new Promise((res,rej)=>{const q=this.ctx.decodeAudioData(a,res,rej);if(q&&q.then)q.then(res,rej)}))
-      .then(b=>{this.buf=b;return b}).catch(()=>{this.loading=null;return null});
-    return this.loading;
+      .then(b=>{this.bufs[i]=b;this.fails=0;return b}).catch(()=>{this.loads[i]=null;return null});
+    return this.loads[i];
   },
+  advance(){if(++this.rep>=this.TRACKS[this.ti].reps){this.rep=0;this.ti=(this.ti+1)%this.TRACKS.length}},
   schedule(){
-    if(!this.on||!this.buf||!this.playing)return;const ctx=this.ctx;
+    if(!this.on||!this.playing)return;const ctx=this.ctx;
     while(this.next<ctx.currentTime+1.5){
-      const s=ctx.createBufferSource();s.buffer=this.buf;s.connect(this.music);s.start(this.next);
-      s.onended=()=>{this.srcs=this.srcs.filter(x=>x!==s)};this.srcs.push(s);this.next+=this.BGM_LOOP;
+      const buf=this.bufs[this.ti];
+      if(!buf){  // next piece not decoded yet: wait for it (or skip it if it cannot load)
+        if(this.waiting)return;this.waiting=true;
+        this.load(this.ti).then(b=>{this.waiting=false;if(!b){if(++this.fails>=this.TRACKS.length)return;this.rep=0;this.ti=(this.ti+1)%this.TRACKS.length}
+          if(this.next<this.ctx.currentTime+.05)this.next=this.ctx.currentTime+.1;this.schedule()});
+        return;
+      }
+      const s=ctx.createBufferSource();s.buffer=buf;s.connect(this.music);s.start(this.next);
+      s.onended=()=>{this.srcs=this.srcs.filter(x=>x!==s)};this.srcs.push(s);
+      this.next+=this.TRACKS[this.ti].loop;this.advance();this.load(this.ti);  // fetch the following piece in good time
     }
   },
   start(){
@@ -982,7 +996,7 @@ const Snd={
     this.music.gain.cancelScheduledValues(ctx.currentTime);this.music.gain.setValueAtTime(this.music.gain.value,ctx.currentTime);
     this.music.gain.linearRampToValueAtTime(settings.vol,ctx.currentTime+2.5);
     clearInterval(this.timer);this.timer=setInterval(()=>this.schedule(),500);
-    this.loadBgm().then(b=>{if(!b||!this.on)return;if(!this.playing){this.playing=true;this.next=this.ctx.currentTime+.1}this.schedule()});
+    this.fails=0;this.load(this.ti).then(()=>{if(!this.on)return;if(!this.playing){this.playing=true;this.next=this.ctx.currentTime+.1}this.schedule()});
   },
   stop(){
     if(!this.ctx||!this.on)return;this.on=false;const ctx=this.ctx;
