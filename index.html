@@ -547,9 +547,7 @@ th,td{padding:5px 6px}
       <div class="set-row"><span>편하게 하기<small>하트가 줄지 않아요. 별은 실수만큼 줄어요</small></span><span class="switch"><input type="checkbox" id="setRelax" aria-label="편하게 하기"><span></span></span></div>    </div>
     <div>
       <h3>이 판</h3>
-      <button class="secondary set-restart" id="setRestart" type="button">이 판 처음부터 다시 하기</button>
-      <button class="secondary" id="setFixView" type="button" style="margin-top:8px">화면 위치 다시 맞추기</button>
-      <p class="note" style="margin-top:4px">휴대폰을 돌린 뒤 화면 위나 아래가 잘려 보이면 눌러 주세요.</p>    </div>
+      <button class="secondary set-restart" id="setRestart" type="button">이 판 처음부터 다시 하기</button>    </div>
     </div>
     <div class="pane" id="setChars" hidden>
       <p class="note" style="margin-bottom:8px">누르면 지금 판에 바로 앉아요.</p>
@@ -1741,7 +1739,7 @@ board.addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- wiring ---------- */
 $('#setRestart').addEventListener('click',askRestart);
 // After the phone turns, iOS can leave the page scrolled or zoomed for a moment: put it back to the top-left
-// a few times while the rotation settles. The settings button does the same on demand.
+// a few times while the rotation settles.
 function realignScreen(){
   try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
     const b=document.body;b.style.transform='translateZ(0)';void b.offsetHeight;b.style.transform=''}catch(e){}
@@ -1752,7 +1750,6 @@ window.addEventListener('orientationchange',scheduleRealign);
 window.addEventListener('resize',scheduleRealign);
 if(window.visualViewport)visualViewport.addEventListener('resize',scheduleRealign);
 window.addEventListener('pageshow',scheduleRealign);
-$('#setFixView').addEventListener('click',()=>{closeAll();scheduleRealign();toast('화면 위치를 다시 맞췄어요.')});
 $('#tHint').addEventListener('click',hint);
 $('#hintApply').addEventListener('click',applyHint);
 $('#hintClose').addEventListener('click',clearHint);
