@@ -1,5 +1,5 @@
-// 숲친구 자리찾기 service worker — version ea6f016254
-const SHELL='todak-shell-ea6f016254', RUNTIME='todak-runtime';
+// 숲친구 자리찾기 service worker — version 5bfcc40d18
+const SHELL='todak-shell-5bfcc40d18', RUNTIME='todak-runtime';
 const FILES=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png','./bgm-jazz.mp3','./bgm-jazz2.mp3','./bgm-jazz3.mp3'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==SHELL&&k!==RUNTIME).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
